@@ -1,84 +1,130 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateInvoiceWithAI, hasGeminiKey, GenerateInvoiceInput } from "@/server/gemini";
+import { verifyMilestoneWithAI, computeMilestoneFingerprint } from "@/server/gemini";
 import { db } from "@/server/db";
+
+// In-memory cache for fast lookup and deduplication of in-flight requests
+const auditCache = new Map<string, any>();
+const inFlightRequests = new Map<string, Promise<any>>();
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { projectId, milestoneId, transactionId, customPayload } = body;
+    const { projectId, milestoneId, submission, forceRefresh } = body;
 
-    let invoiceInput: GenerateInvoiceInput;
-
-    if (customPayload) {
-      invoiceInput = customPayload;
-    } else {
-      if (!projectId || !milestoneId) {
-        return NextResponse.json(
-          { error: "projectId and milestoneId are required" },
-          { status: 400 }
-        );
-      }
-
-      const project = await db.getProjectById(projectId, undefined, true);
-      if (!project) {
-        return NextResponse.json({ error: "Project not found" }, { status: 404 });
-      }
-
-      const milestone = project.milestones.find((m) => m.id === milestoneId);
-      if (!milestone) {
-        return NextResponse.json({ error: "Milestone not found" }, { status: 404 });
-      }
-
-      invoiceInput = {
-        projectId: project.id,
-        projectTitle: project.title,
-        projectDescription: project.description,
-        category: project.category,
-        client: {
-          name: project.client.name,
-          email: project.client.email,
-          company: project.client.company,
-        },
-        freelancer: {
-          name: project.freelancer.name,
-          email: project.freelancer.email,
-          title: project.freelancer.title,
-        },
-        milestone: {
-          id: milestone.id,
-          stageNumber: milestone.stageNumber,
-          title: milestone.title,
-          description: milestone.description,
-          amount: milestone.amount,
-          currency: milestone.currency || "USD",
-          dueDate: milestone.dueDate,
-          paidAt: milestone.paidAt,
-          acceptanceCriteria: milestone.acceptanceCriteria,
-          submissions: milestone.submissions,
-        },
-        payment: {
-          transactionId: transactionId || milestone.paypalTransactionId,
-          paidAt: milestone.paidAt,
-          amount: milestone.amount,
-          currency: milestone.currency || "USD",
-          status: "completed",
-          method: "PayPal Sandbox Escrow Settlement",
-        },
-      };
+    if (!projectId || !milestoneId) {
+      return NextResponse.json(
+        { error: "projectId and milestoneId are required" },
+        { status: 400 }
+      );
     }
 
-    const invoice = await generateInvoiceWithAI(invoiceInput);
+    const project = await db.getProjectById(projectId, undefined, true);
+    if (!project) {
+      return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    const milestone = project.milestones.find((m) => m.id === milestoneId);
+    if (!milestone) {
+      return NextResponse.json({ error: "Milestone not found" }, { status: 404 });
+    }
+
+    const effectiveSubmission =
+      submission ||
+      (milestone.submissions && milestone.submissions.length > 0
+        ? milestone.submissions[milestone.submissions.length - 1]
+        : {
+            notes: "Milestone deliverables submitted for acceptance review.",
+          });
+
+    // Compute fingerprint to detect unchanged submissions
+    const fingerprint = computeMilestoneFingerprint(
+      milestone.title,
+      milestone.description,
+      milestone.acceptanceCriteria,
+      effectiveSubmission
+    );
+
+    const cacheKey = `${projectId}_${milestoneId}_${fingerprint}`;
+
+    // 1. Check existing audit in memory cache or milestone DB if not force-refreshing
+    if (!forceRefresh) {
+      if (auditCache.has(cacheKey)) {
+        const cached = auditCache.get(cacheKey);
+        return NextResponse.json({
+          success: true,
+          assessment: { ...cached, isCached: true },
+          milestoneId: milestone.id,
+          projectTitle: project.title,
+          cached: true,
+        });
+      }
+
+      if (
+        milestone.latestAudit &&
+        milestone.latestAudit.submissionFingerprint === fingerprint
+      ) {
+        return NextResponse.json({
+          success: true,
+          assessment: { ...milestone.latestAudit, isCached: true },
+          milestoneId: milestone.id,
+          projectTitle: project.title,
+          cached: true,
+        });
+      }
+    }
+
+    // 2. Prevent duplicate in-flight requests
+    let auditPromise = inFlightRequests.get(cacheKey);
+    if (!auditPromise) {
+      auditPromise = (async () => {
+        try {
+          const assessment = await verifyMilestoneWithAI({
+            milestoneTitle: milestone.title,
+            milestoneDescription: milestone.description,
+            acceptanceCriteria: milestone.acceptanceCriteria,
+            submission: effectiveSubmission,
+          });
+
+          assessment.submissionFingerprint = fingerprint;
+
+          // Save to server database
+          await db.setMilestoneAudit(projectId, milestone.id, assessment);
+
+          // Save to memory cache
+          auditCache.set(cacheKey, assessment);
+
+          return assessment;
+        } finally {
+          inFlightRequests.delete(cacheKey);
+        }
+      })();
+      inFlightRequests.set(cacheKey, auditPromise);
+    }
+
+    const assessment = await auditPromise;
 
     return NextResponse.json({
       success: true,
-      invoice,
-      hasLiveKey: hasGeminiKey(),
+      assessment,
+      milestoneId: milestone.id,
+      projectTitle: project.title,
+      cached: false,
     });
   } catch (err: any) {
-    console.error("AI Invoice Generation Error:", err);
+    console.error("AI Verification API Error:", err);
+    const isQuotaExceeded =
+      err.message?.toLowerCase().includes("quota") ||
+      err.message?.includes("429") ||
+      err.message?.toLowerCase().includes("resource_exhausted");
+
     return NextResponse.json(
-      { error: err.message || "Failed to generate AI invoice" },
-      { status: 500 }
+      {
+        error: isQuotaExceeded
+          ? "Gemini API usage quota exceeded (HTTP 429). Please wait a moment before trying again."
+          : err.message || "Failed to perform AI acceptance check",
+        isQuotaExceeded,
+      },
+      { status: isQuotaExceeded ? 429 : 500 }
     );
   }
 }
