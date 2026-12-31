@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --bg-main: #f8fafd;
+    --text-main: #0f172a;
+    --card-bg: #ffffff;
+    --border-color: #e2e8f0;
+  }
+
+  .dark {
+    --bg-main: #0b0f19;
+    --text-main: #f8fafc;
+    --card-bg: #131b2e;
+    --border-color: #1e293b;
+  }
+
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+}
+
+@keyframes flyFreeTextFromRight {
+  0% {
+    transform: translateX(140px);
+    opacity: 0;
+    filter: blur(6px);
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.animate-free-text {
+  animation: flyFreeTextFromRight 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Subtle, high-end button gradient hover animation */
+.btn-gradient-glow {
+  position: relative;
+  overflow: hidden;
+  background-size: 220% auto;
+  background-position: 0% center;
+  transition: background-position 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s ease, box-shadow 0.25s ease;
+}
+
+.btn-gradient-glow:hover {
+  background-position: 100% center;
+}
+
+.btn-gradient-glow::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  transition: left 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.btn-gradient-glow:hover::after {
+  left: 140%;
+}
+
+@media print {
+  /* 1. Global Suppressions: Never print canvases, web threads, background animations, or chrome */
+  canvas,
+  #webthreads-canvas,
+  .web-threads-container,
+  .web-threads-canvas,
+  .btn-gradient-glow::after,
+  nav,
+  header,
+  aside,
+  button,
+  .no-print {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 10mm 15mm;
+  }
+
+  html, body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* 2. When the invoice modal is open, suppress everything else and print strictly the clean invoice */
+  body:has(#printable-invoice-card) > *:not(:has(#printable-invoice-card)) {
+    display: none !important;
+  }
+
+  #invoice-modal-overlay {
+    position: static !important;
+    inset: auto !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  #invoice-modal-shell {
+    position: static !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  #invoice-modal-header,
+  #invoice-modal-actions {
+    display: none !important;
+  }
+
+  #printable-invoice-card {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}
