@@ -26,15 +26,15 @@ function assert(condition: boolean, message: string, extra?: any) {
 
 async function runRealAccountTest() {
   console.log("==================================================================");
-  console.log("   PRAKHAR (CLIENT) & ROHAN (FREELANCER) REAL ACCOUNT LIFECYCLE   ");
+  console.log("   anmol kaur  (CLIENT) & ROHAN (FREELANCER) REAL ACCOUNT LIFECYCLE   ");
   console.log("==================================================================");
 
   // 1. Fetch Real Profiles from Supabase PostgreSQL directly
   console.log("\n▶ Step 1: Audit Live Supabase Profiles");
-  const { data: prakharProfile, error: pErr } = await supabase
+  const { data: anmol kaur Profile, error: pErr } = await supabase
     .from("profiles")
     .select("*")
-    .ilike("email", "%prakhar.agarwal.0710@gmail.com%")
+    .ilike("email", "%anmol kaur .agarwal.0710@gmail.com%")
     .single();
 
   const { data: rohanProfile, error: rErr } = await supabase
@@ -43,14 +43,14 @@ async function runRealAccountTest() {
     .ilike("email", "%rohan.verma@craftdev.io%")
     .single();
 
-  assert(Boolean(prakharProfile && !pErr), "Prakhar profile retrieved from Supabase", prakharProfile);
+  assert(Boolean(anmol kaur Profile && !pErr), "anmol kaur  profile retrieved from Supabase", anmol kaur Profile);
   assert(Boolean(rohanProfile && !rErr), "Rohan profile retrieved from Supabase", rohanProfile);
 
-  console.log("\nPrakhar Profile Mapping:");
-  console.log(`  UUID: ${prakharProfile.id}`);
-  console.log(`  Email: ${prakharProfile.email}`);
-  console.log(`  MilestoneOS ID: ${prakharProfile.milestone_os_id}`);
-  console.log(`  Role: ${prakharProfile.role}`);
+  console.log("\nanmol kaur  Profile Mapping:");
+  console.log(`  UUID: ${anmol kaur Profile.id}`);
+  console.log(`  Email: ${anmol kaur Profile.email}`);
+  console.log(`  MilestoneOS ID: ${anmol kaur Profile.milestone_os_id}`);
+  console.log(`  Role: ${anmol kaur Profile.role}`);
 
   console.log("\nRohan Profile Mapping:");
   console.log(`  UUID: ${rohanProfile.id}`);
@@ -62,9 +62,9 @@ async function runRealAccountTest() {
   const testBId = `proj_real_test_b_${Date.now()}`;
 
   // ================================================================
-  // TEST A: Client Prakhar -> Freelancer Rohan
+  // TEST A: Client anmol kaur  -> Freelancer Rohan
   // ================================================================
-  console.log("\n▶ TEST A: Client Prakhar requests project from Freelancer Rohan (using code FL-2W8L41)");
+  console.log("\n▶ TEST A: Client anmol kaur  requests project from Freelancer Rohan (using code FL-2W8L41)");
 
   // 1. Client creates request
   const createARes = await fetch(`${APP_URL}/api/projects`, {
@@ -75,12 +75,12 @@ async function runRealAccountTest() {
       title: "Real Account Verification Project A",
       description: "Verification of client-to-freelancer workflow with genuine accounts",
       category: "Full-Stack Development",
-      creatorId: prakharProfile.id,
+      creatorId: anmol kaur Profile.id,
       initiatedBy: "client",
       client: {
-        id: prakharProfile.id,
-        name: prakharProfile.full_name,
-        email: prakharProfile.email,
+        id: anmol kaur Profile.id,
+        name: anmol kaur Profile.full_name,
+        email: anmol kaur Profile.email,
         milestoneOSId: "CL-Q7EWTG",
       },
       freelancer: {
@@ -113,13 +113,13 @@ async function runRealAccountTest() {
   assert(
     Boolean(
       dbProjA &&
-        dbProjA.client_id === prakharProfile.id &&
+        dbProjA.client_id === anmol kaur Profile.id &&
         dbProjA.freelancer_id === rohanProfile.id &&
         dbProjA.initiated_by === "client" &&
         dbProjA.status === "awaiting_acceptance" &&
         dbProjA.proposal_status === "awaiting_acceptance"
     ),
-    "Test A.2: Supabase stores correct client_id (Prakhar) and freelancer_id (Rohan)",
+    "Test A.2: Supabase stores correct client_id (anmol kaur ) and freelancer_id (Rohan)",
     { client_id: dbProjA?.client_id, freelancer_id: dbProjA?.freelancer_id, status: dbProjA?.status }
   );
 
@@ -137,27 +137,27 @@ async function runRealAccountTest() {
     "Test A.3: Project appears in Rohan's Freelancer Incoming Requests"
   );
 
-  // 4. Verify Prakhar DOES NOT see this in Incoming Requests
-  const prakharReqRes = await fetch(`${APP_URL}/api/projects?userId=${prakharProfile.id}`);
-  const prakharReqData = await prakharReqRes.json();
-  const prakharIncoming = (prakharReqData.projects || []).filter(
+  // 4. Verify anmol kaur  DOES NOT see this in Incoming Requests
+  const anmol kaur ReqRes = await fetch(`${APP_URL}/api/projects?userId=${anmol kaur Profile.id}`);
+  const anmol kaur ReqData = await anmol kaur ReqRes.json();
+  const anmol kaur Incoming = (anmol kaur ReqData.projects || []).filter(
     (p: any) =>
       (p.status === "awaiting_acceptance" || p.status === "changes_requested") &&
-      p.clientId === prakharProfile.id &&
+      p.clientId === anmol kaur Profile.id &&
       p.initiatedBy === "freelancer"
   );
   assert(
-    !prakharIncoming.some((p: any) => p.id === actualAId),
-    "Test A.4: Project does NOT appear in Prakhar's Incoming Proposals (strictly in Sent Requests)"
+    !anmol kaur Incoming.some((p: any) => p.id === actualAId),
+    "Test A.4: Project does NOT appear in anmol kaur 's Incoming Proposals (strictly in Sent Requests)"
   );
 
-  // 5. Verify Prakhar cannot self-accept (HTTP 403)
-  const prakharAcceptRes = await fetch(`${APP_URL}/api/projects/${actualAId}/proposals`, {
+  // 5. Verify anmol kaur  cannot self-accept (HTTP 403)
+  const anmol kaur AcceptRes = await fetch(`${APP_URL}/api/projects/${actualAId}/proposals`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "accept", userId: prakharProfile.id }),
+    body: JSON.stringify({ action: "accept", userId: anmol kaur Profile.id }),
   });
-  assert(prakharAcceptRes.status === 403, "Test A.5: Proposer Prakhar blocked from self-accepting with HTTP 403");
+  assert(anmol kaur AcceptRes.status === 403, "Test A.5: Proposer anmol kaur  blocked from self-accepting with HTTP 403");
 
   // 6. Recipient Rohan accepts the project request
   const rohanAcceptRes = await fetch(`${APP_URL}/api/projects/${actualAId}/proposals`, {
@@ -181,14 +181,14 @@ async function runRealAccountTest() {
   );
 
   // 8. Verify both participants see active contract
-  const pActiveRes = await fetch(`${APP_URL}/api/projects?userId=${prakharProfile.id}`);
+  const pActiveRes = await fetch(`${APP_URL}/api/projects?userId=${anmol kaur Profile.id}`);
   const rActiveRes = await fetch(`${APP_URL}/api/projects?userId=${rohanProfile.id}`);
   const pActiveData = await pActiveRes.json();
   const rActiveData = await rActiveRes.json();
 
   assert(
     (pActiveData.projects || []).some((p: any) => p.id === actualAId && p.status === "active"),
-    "Test A.8: Client Prakhar sees active contract in workspace"
+    "Test A.8: Client anmol kaur  sees active contract in workspace"
   );
   assert(
     (rActiveData.projects || []).some((p: any) => p.id === actualAId && p.status === "active"),
@@ -196,9 +196,9 @@ async function runRealAccountTest() {
   );
 
   // ================================================================
-  // TEST B: Freelancer Rohan -> Client Prakhar
+  // TEST B: Freelancer Rohan -> Client anmol kaur 
   // ================================================================
-  console.log("\n▶ TEST B: Freelancer Rohan proposes project to Client Prakhar (using code CL-Q7EWTG)");
+  console.log("\n▶ TEST B: Freelancer Rohan proposes project to Client anmol kaur  (using code CL-Q7EWTG)");
 
   // 1. Freelancer creates proposal
   const createBRes = await fetch(`${APP_URL}/api/projects`, {
@@ -218,7 +218,7 @@ async function runRealAccountTest() {
         milestoneOSId: "FL-2W8L41",
       },
       client: {
-        milestoneOSId: "CL-Q7EWTG", // Using Prakhar's actual client code
+        milestoneOSId: "CL-Q7EWTG", // Using anmol kaur 's actual client code
       },
       totalBudget: 2000,
       milestones: [
@@ -247,28 +247,28 @@ async function runRealAccountTest() {
   assert(
     Boolean(
       dbProjB &&
-        dbProjB.client_id === prakharProfile.id &&
+        dbProjB.client_id === anmol kaur Profile.id &&
         dbProjB.freelancer_id === rohanProfile.id &&
         dbProjB.initiated_by === "freelancer" &&
         dbProjB.status === "awaiting_acceptance" &&
         dbProjB.proposal_status === "awaiting_acceptance"
     ),
-    "Test B.2: Supabase stores correct client_id (Prakhar) and freelancer_id (Rohan)",
+    "Test B.2: Supabase stores correct client_id (anmol kaur ) and freelancer_id (Rohan)",
     { client_id: dbProjB?.client_id, freelancer_id: dbProjB?.freelancer_id, status: dbProjB?.status }
   );
 
-  // 3. Verify Client Prakhar sees this in Incoming Proposals
-  const pIncomingRes = await fetch(`${APP_URL}/api/projects?userId=${prakharProfile.id}`);
+  // 3. Verify Client anmol kaur  sees this in Incoming Proposals
+  const pIncomingRes = await fetch(`${APP_URL}/api/projects?userId=${anmol kaur Profile.id}`);
   const pIncomingData = await pIncomingRes.json();
   const pIncoming = (pIncomingData.projects || []).filter(
     (p: any) =>
       (p.status === "awaiting_acceptance" || p.status === "changes_requested") &&
-      p.clientId === prakharProfile.id &&
+      p.clientId === anmol kaur Profile.id &&
       p.initiatedBy === "freelancer"
   );
   assert(
     pIncoming.some((p: any) => p.id === actualBId),
-    "Test B.3: Proposal appears in Prakhar's Client Incoming Proposals"
+    "Test B.3: Proposal appears in anmol kaur 's Client Incoming Proposals"
   );
 
   // 4. Verify Rohan DOES NOT see this in Incoming Requests
@@ -293,14 +293,14 @@ async function runRealAccountTest() {
   });
   assert(rohanSelfAcceptRes.status === 403, "Test B.5: Proposer Rohan blocked from self-accepting with HTTP 403");
 
-  // 6. Recipient Prakhar accepts the proposal
-  const prakharAcceptRes2 = await fetch(`${APP_URL}/api/projects/${actualBId}/proposals`, {
+  // 6. Recipient anmol kaur  accepts the proposal
+  const anmol kaur AcceptRes2 = await fetch(`${APP_URL}/api/projects/${actualBId}/proposals`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "accept", userId: prakharProfile.id }),
+    body: JSON.stringify({ action: "accept", userId: anmol kaur Profile.id }),
   });
-  const prakharAcceptData2 = await prakharAcceptRes2.json();
-  assert(prakharAcceptRes2.ok && prakharAcceptData2.success, "Test B.6: Recipient Prakhar successfully accepts contract");
+  const anmol kaur AcceptData2 = await anmol kaur AcceptRes2.json();
+  assert(anmol kaur AcceptRes2.ok && anmol kaur AcceptData2.success, "Test B.6: Recipient anmol kaur  successfully accepts contract");
 
   // 7. Verify atomic update in Supabase
   const { data: dbAcceptedB } = await supabase.from("projects").select("*").eq("id", actualBId).single();
@@ -315,14 +315,14 @@ async function runRealAccountTest() {
   );
 
   // 8. Verify both participants see active contract after acceptance
-  const pFinalRes = await fetch(`${APP_URL}/api/projects?userId=${prakharProfile.id}`);
+  const pFinalRes = await fetch(`${APP_URL}/api/projects?userId=${anmol kaur Profile.id}`);
   const rFinalRes = await fetch(`${APP_URL}/api/projects?userId=${rohanProfile.id}`);
   const pFinalData = await pFinalRes.json();
   const rFinalData = await rFinalRes.json();
 
   assert(
     (pFinalData.projects || []).some((p: any) => p.id === actualBId && p.status === "active"),
-    "Test B.8: Client Prakhar sees active contract in workspace"
+    "Test B.8: Client anmol kaur  sees active contract in workspace"
   );
   assert(
     (rFinalData.projects || []).some((p: any) => p.id === actualBId && p.status === "active"),
