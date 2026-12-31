@@ -1,42 +1,36 @@
 /**
- * MilestoneOS — Supabase Client & Auth Helper
- * Connects to Supabase when environment variables are defined in .env.local
+ * MilestoneOS — Server-Side Supabase Client
+ * Uses the Service Role Key (or Anon Key) for secure backend operations.
  */
 
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const supabaseServiceKey =
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-export function isSupabaseConfigured(): boolean {
+export function hasServerSupabase(): boolean {
   return Boolean(
     supabaseUrl &&
-    supabaseAnonKey &&
+    supabaseServiceKey &&
     supabaseUrl !== "https://your-project.supabase.co" &&
-    supabaseAnonKey !== "your_supabase_anon_key_here" &&
+    supabaseServiceKey !== "your_supabase_anon_key_here" &&
+    supabaseServiceKey !== "your_supabase_service_role_key_here" &&
     supabaseUrl.startsWith("https://")
   );
 }
 
-// Client-side singleton instance
-let clientInstance: SupabaseClient | null = null;
+let serverClientInstance: SupabaseClient | null = null;
 
-export function getSupabaseClient(): SupabaseClient | null {
-  if (!isSupabaseConfigured()) {
-    return null;
-  }
-  if (!clientInstance) {
-    clientInstance = createClient(supabaseUrl!, supabaseAnonKey!, {
+export function getServerSupabase(): SupabaseClient | null {
+  if (!hasServerSupabase()) return null;
+  if (!serverClientInstance) {
+    serverClientInstance = createClient(supabaseUrl!, supabaseServiceKey!, {
       auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
+        autoRefreshToken: false,
+        persistSession: false,
       },
     });
   }
-  return clientInstance;
+  return serverClientInstance;
 }
-
-export const supabase = isSupabaseConfigured()
-  ? createClient(supabaseUrl!, supabaseAnonKey!)
-  : null;
