@@ -26,38 +26,38 @@ function assert(condition: boolean, message: string, extra?: any) {
 
 async function run() {
   console.log("==================================================================");
-  console.log("   ROHAN VERMA (SINGLE DEMO IDENTITY) FOUR-SCENARIO WORKFLOW TEST  ");
+  console.log("   anmol VERMA (SINGLE DEMO IDENTITY) FOUR-SCENARIO WORKFLOW TEST  ");
   console.log("==================================================================");
 
   const timestamp = Date.now();
   const testPassword = "Password123!Secure";
 
-  // Step 1: Fetch Rohan Profile from Supabase
-  console.log("\n▶ Step 1: Verify Single Authentic Rohan Identity in Supabase");
-  const { data: rohanProfile, error: rErr } = await supabase
+  // Step 1: Fetch anmol Profile from Supabase
+  console.log("\n▶ Step 1: Verify Single Authentic anmol Identity in Supabase");
+  const { data: anmolProfile, error: rErr } = await supabase
     .from("profiles")
     .select("*")
     .eq("id", "253b60b8-a9e0-4d3d-96af-618f78c1bf80")
     .single();
 
-  assert(Boolean(rohanProfile && !rErr), "Rohan profile retrieved from Supabase", rohanProfile);
-  if (!rohanProfile) throw new Error("Rohan profile null");
+  assert(Boolean(anmolProfile && !rErr), "anmol profile retrieved from Supabase", anmolProfile);
+  if (!anmolProfile) throw new Error("anmol profile null");
 
-  const rohan = {
-    id: rohanProfile.id,
-    name: rohanProfile.full_name,
-    email: rohanProfile.email,
+  const anmol = {
+    id: anmolProfile.id,
+    name: anmolProfile.full_name,
+    email: anmolProfile.email,
     baseCode: "2W8L41",
     clientId: "CL-2W8L41",
     freelancerId: "FL-2W8L41",
   };
 
-  console.log("Rohan Identity Mapping:");
-  console.log(`  UUID: ${rohan.id}`);
-  console.log(`  Email: ${rohan.email}`);
-  console.log(`  Base Code: ${rohan.baseCode}`);
-  console.log(`  Client ID: ${rohan.clientId}`);
-  console.log(`  Freelancer ID: ${rohan.freelancerId}`);
+  console.log("anmol Identity Mapping:");
+  console.log(`  UUID: ${anmol.id}`);
+  console.log(`  Email: ${anmol.email}`);
+  console.log(`  Base Code: ${anmol.baseCode}`);
+  console.log(`  Client ID: ${anmol.clientId}`);
+  console.log(`  Freelancer ID: ${anmol.freelancerId}`);
 
   // Step 2: Register genuine Registered Client and Registered Freelancer
   console.log("\n▶ Step 2: Register Genuine Accounts (Client Alpha & Freelancer Beta)");
@@ -96,9 +96,9 @@ async function run() {
   console.log("Unrelated Stranger Gamma:", { id: stranger.id, email: stranger.email, clientId: stranger.clientId });
 
   // =========================================================================
-  // SCENARIO 1: Registered Client Alpha -> Rohan as Freelancer (FL-2W8L41)
+  // SCENARIO 1: Registered Client Alpha -> anmol as Freelancer (FL-2W8L41)
   // =========================================================================
-  console.log("\n▶ SCENARIO 1: Registered Client Alpha -> Rohan as Freelancer (FL-2W8L41)");
+  console.log("\n▶ SCENARIO 1: Registered Client Alpha -> anmol as Freelancer (FL-2W8L41)");
   const proj1Id = `proj_scen1_${timestamp}`;
 
   const s1CreateRes = await fetch(`${APP_URL}/api/projects`, {
@@ -106,8 +106,8 @@ async function run() {
     headers: { "Content-Type": "application/json", "x-user-id": regClient.id },
     body: JSON.stringify({
       id: proj1Id,
-      title: "Scenario 1: Client Alpha hires Rohan",
-      description: "Testing Registered Client to Rohan as Freelancer",
+      title: "Scenario 1: Client Alpha hires anmol",
+      description: "Testing Registered Client to anmol as Freelancer",
       category: "Full-Stack Development",
       creatorId: regClient.id,
       initiatedBy: "client",
@@ -118,7 +118,7 @@ async function run() {
         milestoneOSId: regClient.clientId,
       },
       freelancer: {
-        milestoneOSId: rohan.freelancerId, // FL-2W8L41
+        milestoneOSId: anmol.freelancerId, // FL-2W8L41
       },
       totalBudget: 1000,
       milestones: [{ title: "Stage 1", amount: 1000, status: "not_started" }],
@@ -132,13 +132,13 @@ async function run() {
   // Supabase audit
   const { data: dbProj1 } = await supabase.from("projects").select("*").eq("id", actual1Id).single();
   assert(dbProj1?.client_id === regClient.id, "Scenario 1: Supabase client_id is Client Alpha", dbProj1?.client_id);
-  assert(dbProj1?.freelancer_id === rohan.id, "Scenario 1: Supabase freelancer_id is Rohan", dbProj1?.freelancer_id);
+  assert(dbProj1?.freelancer_id === anmol.id, "Scenario 1: Supabase freelancer_id is anmol", dbProj1?.freelancer_id);
 
-  // Rohan Freelancer receives incoming request
-  const rohanFIncoming = await fetch(`${APP_URL}/api/projects?userId=${rohan.id}&role=freelancer`).then((r) => r.json());
+  // anmol Freelancer receives incoming request
+  const anmolFIncoming = await fetch(`${APP_URL}/api/projects?userId=${anmol.id}&role=freelancer`).then((r) => r.json());
   assert(
-    rohanFIncoming.projects?.some((p: any) => p.id === actual1Id),
-    "Scenario 1: Rohan sees incoming request in Freelancer View"
+    anmolFIncoming.projects?.some((p: any) => p.id === actual1Id),
+    "Scenario 1: anmol sees incoming request in Freelancer View"
   );
 
   // Client Alpha cannot self-accept
@@ -149,45 +149,45 @@ async function run() {
   });
   assert(s1SelfAccept.status === 403, "Scenario 1: Client Alpha blocked from self-acceptance (HTTP 403)");
 
-  // Rohan accepts in Freelancer View
+  // anmol accepts in Freelancer View
   const s1Accept = await fetch(`${APP_URL}/api/projects/${actual1Id}/proposals`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-user-id": rohan.id },
-    body: JSON.stringify({ action: "accept", userId: rohan.id }),
+    headers: { "Content-Type": "application/json", "x-user-id": anmol.id },
+    body: JSON.stringify({ action: "accept", userId: anmol.id }),
   });
   const s1AcceptData = await s1Accept.json();
-  assert(s1AcceptData.success && s1AcceptData.project?.status === "active", "Scenario 1: Rohan accepts contract");
+  assert(s1AcceptData.success && s1AcceptData.project?.status === "active", "Scenario 1: anmol accepts contract");
 
   // Perspective isolation
   const s1ClientView = await fetch(`${APP_URL}/api/projects?userId=${regClient.id}&role=client`).then((r) => r.json());
-  const s1RohanFView = await fetch(`${APP_URL}/api/projects?userId=${rohan.id}&role=freelancer`).then((r) => r.json());
-  const s1RohanCView = await fetch(`${APP_URL}/api/projects?userId=${rohan.id}&role=client`).then((r) => r.json());
+  const s1anmolFView = await fetch(`${APP_URL}/api/projects?userId=${anmol.id}&role=freelancer`).then((r) => r.json());
+  const s1anmolCView = await fetch(`${APP_URL}/api/projects?userId=${anmol.id}&role=client`).then((r) => r.json());
 
   assert(s1ClientView.projects?.some((p: any) => p.id === actual1Id), "Scenario 1: Visible in Client Alpha's Client View");
-  assert(s1RohanFView.projects?.some((p: any) => p.id === actual1Id), "Scenario 1: Visible in Rohan's Freelancer View");
-  assert(!s1RohanCView.projects?.some((p: any) => p.id === actual1Id), "Scenario 1: NOT visible in Rohan's Client View");
+  assert(s1anmolFView.projects?.some((p: any) => p.id === actual1Id), "Scenario 1: Visible in anmol's Freelancer View");
+  assert(!s1anmolCView.projects?.some((p: any) => p.id === actual1Id), "Scenario 1: NOT visible in anmol's Client View");
 
   // =========================================================================
-  // SCENARIO 2: Rohan as Client (CL-2W8L41) -> Registered Freelancer Beta
+  // SCENARIO 2: anmol as Client (CL-2W8L41) -> Registered Freelancer Beta
   // =========================================================================
-  console.log("\n▶ SCENARIO 2: Rohan as Client (CL-2W8L41) -> Registered Freelancer Beta");
+  console.log("\n▶ SCENARIO 2: anmol as Client (CL-2W8L41) -> Registered Freelancer Beta");
   const proj2Id = `proj_scen2_${timestamp}`;
 
   const s2CreateRes = await fetch(`${APP_URL}/api/projects`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-user-id": rohan.id },
+    headers: { "Content-Type": "application/json", "x-user-id": anmol.id },
     body: JSON.stringify({
       id: proj2Id,
-      title: "Scenario 2: Rohan hires Freelancer Beta",
-      description: "Testing Rohan as Client to Registered Freelancer",
+      title: "Scenario 2: anmol hires Freelancer Beta",
+      description: "Testing anmol as Client to Registered Freelancer",
       category: "Full-Stack Development",
-      creatorId: rohan.id,
+      creatorId: anmol.id,
       initiatedBy: "client",
       client: {
-        id: rohan.id,
-        name: rohan.name,
-        email: rohan.email,
-        milestoneOSId: rohan.clientId, // CL-2W8L41
+        id: anmol.id,
+        name: anmol.name,
+        email: anmol.email,
+        milestoneOSId: anmol.clientId, // CL-2W8L41
       },
       freelancer: {
         milestoneOSId: regFreelancer.freelancerId,
@@ -203,7 +203,7 @@ async function run() {
 
   // Supabase audit
   const { data: dbProj2 } = await supabase.from("projects").select("*").eq("id", actual2Id).single();
-  assert(dbProj2?.client_id === rohan.id, "Scenario 2: Supabase client_id is Rohan", dbProj2?.client_id);
+  assert(dbProj2?.client_id === anmol.id, "Scenario 2: Supabase client_id is anmol", dbProj2?.client_id);
   assert(dbProj2?.freelancer_id === regFreelancer.id, "Scenario 2: Supabase freelancer_id is Freelancer Beta", dbProj2?.freelancer_id);
 
   // Freelancer Beta receives incoming request
@@ -213,13 +213,13 @@ async function run() {
     "Scenario 2: Freelancer Beta sees incoming request"
   );
 
-  // Rohan cannot self-accept
+  // anmol cannot self-accept
   const s2SelfAccept = await fetch(`${APP_URL}/api/projects/${actual2Id}/proposals`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-user-id": rohan.id },
-    body: JSON.stringify({ action: "accept", userId: rohan.id }),
+    headers: { "Content-Type": "application/json", "x-user-id": anmol.id },
+    body: JSON.stringify({ action: "accept", userId: anmol.id }),
   });
-  assert(s2SelfAccept.status === 403, "Scenario 2: Rohan blocked from self-acceptance (HTTP 403)");
+  assert(s2SelfAccept.status === 403, "Scenario 2: anmol blocked from self-acceptance (HTTP 403)");
 
   // Freelancer Beta accepts
   const s2Accept = await fetch(`${APP_URL}/api/projects/${actual2Id}/proposals`, {
@@ -231,18 +231,18 @@ async function run() {
   assert(s2AcceptData.success && s2AcceptData.project?.status === "active", "Scenario 2: Freelancer Beta accepts contract");
 
   // Perspective isolation
-  const s2RohanCView = await fetch(`${APP_URL}/api/projects?userId=${rohan.id}&role=client`).then((r) => r.json());
+  const s2anmolCView = await fetch(`${APP_URL}/api/projects?userId=${anmol.id}&role=client`).then((r) => r.json());
   const s2BetaFView = await fetch(`${APP_URL}/api/projects?userId=${regFreelancer.id}&role=freelancer`).then((r) => r.json());
-  const s2RohanFView = await fetch(`${APP_URL}/api/projects?userId=${rohan.id}&role=freelancer`).then((r) => r.json());
+  const s2anmolFView = await fetch(`${APP_URL}/api/projects?userId=${anmol.id}&role=freelancer`).then((r) => r.json());
 
-  assert(s2RohanCView.projects?.some((p: any) => p.id === actual2Id), "Scenario 2: Visible in Rohan's Client View");
+  assert(s2anmolCView.projects?.some((p: any) => p.id === actual2Id), "Scenario 2: Visible in anmol's Client View");
   assert(s2BetaFView.projects?.some((p: any) => p.id === actual2Id), "Scenario 2: Visible in Freelancer Beta's Freelancer View");
-  assert(!s2RohanFView.projects?.some((p: any) => p.id === actual2Id), "Scenario 2: NOT visible in Rohan's Freelancer View");
+  assert(!s2anmolFView.projects?.some((p: any) => p.id === actual2Id), "Scenario 2: NOT visible in anmol's Freelancer View");
 
   // =========================================================================
-  // SCENARIO 3: Registered Freelancer Beta -> Rohan as Client (CL-2W8L41)
+  // SCENARIO 3: Registered Freelancer Beta -> anmol as Client (CL-2W8L41)
   // =========================================================================
-  console.log("\n▶ SCENARIO 3: Registered Freelancer Beta -> Rohan as Client (CL-2W8L41)");
+  console.log("\n▶ SCENARIO 3: Registered Freelancer Beta -> anmol as Client (CL-2W8L41)");
   const proj3Id = `proj_scen3_${timestamp}`;
 
   const s3CreateRes = await fetch(`${APP_URL}/api/projects`, {
@@ -250,13 +250,13 @@ async function run() {
     headers: { "Content-Type": "application/json", "x-user-id": regFreelancer.id },
     body: JSON.stringify({
       id: proj3Id,
-      title: "Scenario 3: Freelancer Beta proposes to Rohan",
-      description: "Testing Registered Freelancer proposing to Rohan as Client",
+      title: "Scenario 3: Freelancer Beta proposes to anmol",
+      description: "Testing Registered Freelancer proposing to anmol as Client",
       category: "Full-Stack Development",
       creatorId: regFreelancer.id,
       initiatedBy: "freelancer",
       client: {
-        milestoneOSId: rohan.clientId, // CL-2W8L41
+        milestoneOSId: anmol.clientId, // CL-2W8L41
       },
       freelancer: {
         id: regFreelancer.id,
@@ -275,14 +275,14 @@ async function run() {
 
   // Supabase audit
   const { data: dbProj3 } = await supabase.from("projects").select("*").eq("id", actual3Id).single();
-  assert(dbProj3?.client_id === rohan.id, "Scenario 3: Supabase client_id is Rohan", dbProj3?.client_id);
+  assert(dbProj3?.client_id === anmol.id, "Scenario 3: Supabase client_id is anmol", dbProj3?.client_id);
   assert(dbProj3?.freelancer_id === regFreelancer.id, "Scenario 3: Supabase freelancer_id is Freelancer Beta", dbProj3?.freelancer_id);
 
-  // Rohan Client receives incoming proposal
-  const rohanCIncoming = await fetch(`${APP_URL}/api/projects?userId=${rohan.id}&role=client`).then((r) => r.json());
+  // anmol Client receives incoming proposal
+  const anmolCIncoming = await fetch(`${APP_URL}/api/projects?userId=${anmol.id}&role=client`).then((r) => r.json());
   assert(
-    rohanCIncoming.projects?.some((p: any) => p.id === actual3Id),
-    "Scenario 3: Rohan sees incoming proposal in Client View"
+    anmolCIncoming.projects?.some((p: any) => p.id === actual3Id),
+    "Scenario 3: anmol sees incoming proposal in Client View"
   );
 
   // Freelancer Beta cannot self-accept
@@ -293,48 +293,48 @@ async function run() {
   });
   assert(s3SelfAccept.status === 403, "Scenario 3: Freelancer Beta blocked from self-acceptance (HTTP 403)");
 
-  // Rohan accepts as Client
+  // anmol accepts as Client
   const s3Accept = await fetch(`${APP_URL}/api/projects/${actual3Id}/proposals`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-user-id": rohan.id },
-    body: JSON.stringify({ action: "accept", userId: rohan.id }),
+    headers: { "Content-Type": "application/json", "x-user-id": anmol.id },
+    body: JSON.stringify({ action: "accept", userId: anmol.id }),
   });
   const s3AcceptData = await s3Accept.json();
-  assert(s3AcceptData.success && s3AcceptData.project?.status === "active", "Scenario 3: Rohan accepts proposal as Client");
+  assert(s3AcceptData.success && s3AcceptData.project?.status === "active", "Scenario 3: anmol accepts proposal as Client");
 
   // Perspective isolation
-  const s3RohanCView = await fetch(`${APP_URL}/api/projects?userId=${rohan.id}&role=client`).then((r) => r.json());
+  const s3anmolCView = await fetch(`${APP_URL}/api/projects?userId=${anmol.id}&role=client`).then((r) => r.json());
   const s3BetaFView = await fetch(`${APP_URL}/api/projects?userId=${regFreelancer.id}&role=freelancer`).then((r) => r.json());
-  const s3RohanFView = await fetch(`${APP_URL}/api/projects?userId=${rohan.id}&role=freelancer`).then((r) => r.json());
+  const s3anmolFView = await fetch(`${APP_URL}/api/projects?userId=${anmol.id}&role=freelancer`).then((r) => r.json());
 
-  assert(s3RohanCView.projects?.some((p: any) => p.id === actual3Id), "Scenario 3: Visible in Rohan's Client View");
+  assert(s3anmolCView.projects?.some((p: any) => p.id === actual3Id), "Scenario 3: Visible in anmol's Client View");
   assert(s3BetaFView.projects?.some((p: any) => p.id === actual3Id), "Scenario 3: Visible in Freelancer Beta's Freelancer View");
-  assert(!s3RohanFView.projects?.some((p: any) => p.id === actual3Id), "Scenario 3: NOT visible in Rohan's Freelancer View");
+  assert(!s3anmolFView.projects?.some((p: any) => p.id === actual3Id), "Scenario 3: NOT visible in anmol's Freelancer View");
 
   // =========================================================================
-  // SCENARIO 4: Rohan as Freelancer (FL-2W8L41) -> Registered Client Alpha
+  // SCENARIO 4: anmol as Freelancer (FL-2W8L41) -> Registered Client Alpha
   // =========================================================================
-  console.log("\n▶ SCENARIO 4: Rohan as Freelancer (FL-2W8L41) -> Registered Client Alpha");
+  console.log("\n▶ SCENARIO 4: anmol as Freelancer (FL-2W8L41) -> Registered Client Alpha");
   const proj4Id = `proj_scen4_${timestamp}`;
 
   const s4CreateRes = await fetch(`${APP_URL}/api/projects`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-user-id": rohan.id },
+    headers: { "Content-Type": "application/json", "x-user-id": anmol.id },
     body: JSON.stringify({
       id: proj4Id,
-      title: "Scenario 4: Rohan proposes to Client Alpha",
-      description: "Testing Rohan as Freelancer proposing to Registered Client",
+      title: "Scenario 4: anmol proposes to Client Alpha",
+      description: "Testing anmol as Freelancer proposing to Registered Client",
       category: "Full-Stack Development",
-      creatorId: rohan.id,
+      creatorId: anmol.id,
       initiatedBy: "freelancer",
       client: {
         milestoneOSId: regClient.clientId,
       },
       freelancer: {
-        id: rohan.id,
-        name: rohan.name,
-        email: rohan.email,
-        milestoneOSId: rohan.freelancerId, // FL-2W8L41
+        id: anmol.id,
+        name: anmol.name,
+        email: anmol.email,
+        milestoneOSId: anmol.freelancerId, // FL-2W8L41
       },
       totalBudget: 2200,
       milestones: [{ title: "Deliverable 1", amount: 2200, status: "not_started" }],
@@ -348,7 +348,7 @@ async function run() {
   // Supabase audit
   const { data: dbProj4 } = await supabase.from("projects").select("*").eq("id", actual4Id).single();
   assert(dbProj4?.client_id === regClient.id, "Scenario 4: Supabase client_id is Client Alpha", dbProj4?.client_id);
-  assert(dbProj4?.freelancer_id === rohan.id, "Scenario 4: Supabase freelancer_id is Rohan", dbProj4?.freelancer_id);
+  assert(dbProj4?.freelancer_id === anmol.id, "Scenario 4: Supabase freelancer_id is anmol", dbProj4?.freelancer_id);
 
   // Client Alpha receives incoming proposal
   const alphaCIncoming = await fetch(`${APP_URL}/api/projects?userId=${regClient.id}&role=client`).then((r) => r.json());
@@ -357,13 +357,13 @@ async function run() {
     "Scenario 4: Client Alpha sees incoming proposal"
   );
 
-  // Rohan cannot self-accept
+  // anmol cannot self-accept
   const s4SelfAccept = await fetch(`${APP_URL}/api/projects/${actual4Id}/proposals`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-user-id": rohan.id },
-    body: JSON.stringify({ action: "accept", userId: rohan.id }),
+    headers: { "Content-Type": "application/json", "x-user-id": anmol.id },
+    body: JSON.stringify({ action: "accept", userId: anmol.id }),
   });
-  assert(s4SelfAccept.status === 403, "Scenario 4: Rohan blocked from self-acceptance (HTTP 403)");
+  assert(s4SelfAccept.status === 403, "Scenario 4: anmol blocked from self-acceptance (HTTP 403)");
 
   // Client Alpha accepts
   const s4Accept = await fetch(`${APP_URL}/api/projects/${actual4Id}/proposals`, {
@@ -376,12 +376,12 @@ async function run() {
 
   // Perspective isolation
   const s4ClientView = await fetch(`${APP_URL}/api/projects?userId=${regClient.id}&role=client`).then((r) => r.json());
-  const s4RohanFView = await fetch(`${APP_URL}/api/projects?userId=${rohan.id}&role=freelancer`).then((r) => r.json());
-  const s4RohanCView = await fetch(`${APP_URL}/api/projects?userId=${rohan.id}&role=client`).then((r) => r.json());
+  const s4anmolFView = await fetch(`${APP_URL}/api/projects?userId=${anmol.id}&role=freelancer`).then((r) => r.json());
+  const s4anmolCView = await fetch(`${APP_URL}/api/projects?userId=${anmol.id}&role=client`).then((r) => r.json());
 
   assert(s4ClientView.projects?.some((p: any) => p.id === actual4Id), "Scenario 4: Visible in Client Alpha's Client View");
-  assert(s4RohanFView.projects?.some((p: any) => p.id === actual4Id), "Scenario 4: Visible in Rohan's Freelancer View");
-  assert(!s4RohanCView.projects?.some((p: any) => p.id === actual4Id), "Scenario 4: NOT visible in Rohan's Client View");
+  assert(s4anmolFView.projects?.some((p: any) => p.id === actual4Id), "Scenario 4: Visible in anmol's Freelancer View");
+  assert(!s4anmolCView.projects?.some((p: any) => p.id === actual4Id), "Scenario 4: NOT visible in anmol's Client View");
 
   // =========================================================================
   // DATA ISOLATION: Unrelated Stranger Gamma
@@ -423,7 +423,7 @@ async function run() {
   await supabase.from("notifications").delete().in("project_id", testIds);
 
   console.log("\n==================================================================");
-  console.log("   🎉 ALL 4 ROHAN-TO-REGISTERED-ACCOUNT SCENARIOS PASSED 100%!    ");
+  console.log("   🎉 ALL 4 anmol-TO-REGISTERED-ACCOUNT SCENARIOS PASSED 100%!    ");
   console.log("==================================================================");
 }
 
