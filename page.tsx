@@ -1,374 +1,148 @@
-"use client";
-
-import { useState, useEffect, use, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  ShieldCheck,
-  CheckCircle2,
-  AlertTriangle,
-  Clock,
-  ArrowRight,
-  User,
-  Layers,
-  Calendar,
-  DollarSign,
-  FileText,
-  AlertCircle,
-  ExternalLink,
-  Lock,
-  ArrowLeft,
-  Sparkles,
-} from "lucide-react";
-import { useDashboard } from "@/lib/dashboard-store";
-import { ProjectContract, MilestoneOSUser, extractBaseCode } from "@/lib/dashboard-data";
-import ThemeToggle from "@/components/ThemeToggle";
+import Navbar from "@/components/Navbar";
+import SimpleInteractiveDemo from "@/components/SimpleInteractiveDemo";
+import WorkflowSection from "@/components/WorkflowSection";
+import MilestoneCalculator from "@/components/MilestoneCalculator";
+import WhoItsFor from "@/components/WhoItsFor";
+import Footer from "@/components/Footer";
+import WebThreadsController from "@/components/WebThreadsController";
+import ScrollReveal from "@/components/ScrollReveal";
+import HeroTextFlyIn from "@/components/HeroTextFlyIn";
+import { ArrowRight, ShieldCheck, CheckCircle2 } from "lucide-react";
 
-interface InvitePageProps {
-  params: Promise<{ token: string }>;
-}
-
-function InvitePageContent({ params }: InvitePageProps) {
-  const { token } = use(params);
-  const router = useRouter();
-
-  const {
-    role,
-    setRole,
-    userProfiles,
-    projects,
-    acceptInvitationByToken,
-    showToast,
-  } = useDashboard();
-
-  const currentProfile = userProfiles[role];
-
-  const [project, setProject] = useState<ProjectContract | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [isAccepting, setIsAccepting] = useState(false);
-  const [isRequestingChanges, setIsRequestingChanges] = useState(false);
-  const [changeFeedback, setChangeFeedback] = useState("");
-
-  useEffect(() => {
-    // Lookup project by token in local store first
-    const matched = projects.find((p) => p.invitationToken === token);
-    if (matched) {
-      setProject(matched);
-      setLoading(false);
-      return;
-    }
-
-    // Fallback: fetch from API endpoint
-    fetch(`/api/invitations/${token}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.project) {
-          setProject(data.project);
-        } else {
-          setErrorMsg(data.error || "Invitation not found.");
-        }
-      })
-      .catch((err) => {
-        setErrorMsg("Failed to load invitation. Please verify the link.");
-      })
-      .finally(() => setLoading(false));
-  }, [token, projects]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-[#070B14] flex items-center justify-center p-4">
-        <div className="p-8 rounded-3xl bg-white dark:bg-[#0D1527] border border-slate-200 dark:border-white/10 text-center space-y-3">
-          <div className="h-8 w-8 border-2 border-[#0070BA] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-slate-500 font-medium">Verifying invitation link...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (errorMsg || !project) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-[#070B14] flex items-center justify-center p-4">
-        <div className="w-full max-w-md p-8 rounded-3xl bg-white dark:bg-[#0D1527] border border-slate-200 dark:border-white/10 text-center space-y-4 shadow-xl">
-          <div className="h-12 w-12 rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 flex items-center justify-center mx-auto">
-            <AlertTriangle className="h-6 w-6" />
-          </div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
-            Invitation Link Unavailable
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            {errorMsg || "This invitation link is invalid, expired, or has been revoked by the sender."}
-          </p>
-          <div className="pt-2">
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0070BA] text-white text-xs font-bold hover:bg-[#005a96] transition-colors"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Return to Dashboard</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const isRevoked = project.invitationStatus === "revoked";
-  const isClaimed = project.invitationStatus === "claimed" || project.status === "active";
-  const isSender =
-    (project.initiatorMilestoneOSId && currentProfile.milestoneOSId && extractBaseCode(project.initiatorMilestoneOSId) === extractBaseCode(currentProfile.milestoneOSId)) ||
-    (project.initiatedBy === role && project.client.email === currentProfile.email);
-
-  const senderRole = project.initiatedBy === "client" ? "Client" : "Freelancer";
-  const targetRecipientRole = project.initiatedBy === "client" ? "freelancer" : "client";
-  const senderName = project.initiatedBy === "client" ? project.client.name : project.freelancer.name;
-  const senderOrg = project.initiatedBy === "client" ? project.client.company : project.freelancer.title;
-  const senderId =
-    project.initiatorMilestoneOSId ||
-    (project.initiatedBy === "client" ? project.client.milestoneOSId : project.freelancer.milestoneOSId);
-
-  const roleMatches = role === targetRecipientRole;
-
-  const handleAccept = () => {
-    setIsAccepting(true);
-    const result = acceptInvitationByToken(token, {
-      name: currentProfile.name,
-      email: currentProfile.email,
-      avatar: currentProfile.avatar,
-      milestoneOSId: currentProfile.milestoneOSId,
-      role,
-      companyOrTitle: (currentProfile as any).company || (currentProfile as any).title,
-    });
-
-    if (result.success) {
-      showToast(`Proposal accepted! Project "${project.title}" is now active.`, "success");
-      setTimeout(() => {
-        router.push("/dashboard");
-      }, 500);
-    } else {
-      setIsAccepting(false);
-      showToast(result.error || "Failed to accept proposal", "warning");
-    }
-  };
-
+export default function HomePage() {
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#070B14] py-8 px-4 sm:px-6 flex flex-col justify-between">
-      {/* Top Navbar */}
-      <div className="max-w-3xl mx-auto w-full flex items-center justify-between pb-6">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0070BA] text-white font-bold">
-            <span>M</span>
-          </div>
-          <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white">
-            Milestone<span className="text-[#0070BA] dark:text-[#38BDF8]">OS</span>
-          </span>
-        </Link>
+    <div className="relative min-h-screen bg-[#F8FAFD] dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-200">
+      {/* Interactive WebThreads background with live visualizer control panel */}
+      <WebThreadsController />
 
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <Link
-            href="/dashboard"
-            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
-          >
-            Dashboard
-          </Link>
-        </div>
-      </div>
+      {/* AMBIENT FLANK LIGHTING: Softly frames the left and right margins with rich PayPal blue ambiance */}
+      <div className="fixed inset-y-0 left-0 w-72 sm:w-96 bg-gradient-to-r from-blue-200/25 via-sky-100/15 to-transparent pointer-events-none z-0 dark:from-blue-900/15 dark:via-sky-950/5 dark:to-transparent" />
+      <div className="fixed inset-y-0 right-0 w-72 sm:w-96 bg-gradient-to-l from-sky-200/25 via-blue-100/10 to-transparent pointer-events-none z-0 dark:from-sky-900/15 dark:via-blue-950/5 dark:to-transparent" />
+      <div className="fixed top-0 inset-x-0 h-40 bg-gradient-to-b from-sky-100/30 via-blue-50/10 to-transparent pointer-events-none z-0 dark:from-sky-950/20 dark:to-transparent" />
 
-      {/* Main Proposal Card */}
-      <div className="max-w-3xl mx-auto w-full bg-white dark:bg-[#0D1527] rounded-3xl border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden my-auto">
-        {/* Banner */}
-        <div className="p-6 border-b border-slate-100 dark:border-white/5 bg-gradient-to-r from-blue-50/70 via-sky-50/40 to-transparent dark:from-blue-950/20 dark:via-sky-950/10">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#0070BA]/10 text-[#0070BA] dark:bg-sky-950/60 dark:text-sky-300 border border-[#0070BA]/20">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Private MilestoneOS Agreement Proposal</span>
-            </span>
+      <Navbar />
 
-            <span className="text-xs text-slate-500 font-mono">
-              Target Deadline: {project.targetDeadline}
-            </span>
-          </div>
+      <main className="relative z-10 flex-1">
+        {/* HERO SECTION */}
+        <section className="relative pt-12 pb-16 sm:pt-20 sm:pb-28 px-4 sm:px-6 lg:px-8 overflow-hidden">
+          {/* Broad, gentle ambient radiance with PayPal blue aura covering widescreen displays */}
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] max-w-full h-[550px] bg-gradient-to-tr from-blue-300/35 via-sky-200/35 to-indigo-100/25 dark:from-blue-600/20 dark:via-sky-500/20 dark:to-indigo-500/10 blur-[100px] pointer-events-none -z-10" />
 
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-3">
-            {project.title}
-          </h1>
-
-          <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-slate-600 dark:text-slate-300">
-            <span>
-              Proposed by: <strong>{senderName}</strong> ({senderRole})
-            </span>
-            <span>•</span>
-            <span>{senderOrg}</span>
-            <span>•</span>
-            <span className="font-mono text-slate-500">ID: {senderId || "MSO-VERIFIED"}</span>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="p-6 space-y-6 text-xs">
-          {/* Status notices */}
-          {isRevoked ? (
-            <div className="p-4 rounded-2xl bg-rose-50 text-rose-900 border border-rose-200 dark:bg-rose-950/30 dark:text-rose-200 dark:border-rose-900 text-xs">
-              This proposal invitation link has been revoked by the sender.
-            </div>
-          ) : isClaimed ? (
-            <div className="p-4 rounded-2xl bg-emerald-50 text-emerald-900 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-200 dark:border-emerald-900 text-xs flex items-center justify-between">
-              <span>This agreement proposal has already been accepted and activated.</span>
-              <Link href="/dashboard" className="font-bold underline">
-                View in Dashboard →
-              </Link>
-            </div>
-          ) : isSender ? (
-            <div className="p-4 rounded-2xl bg-amber-50 text-amber-900 border border-amber-200 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-900 text-xs">
-              <strong>You created this invitation link.</strong> To test recipient review and acceptance, open this URL in an incognito window or switch accounts.
-            </div>
-          ) : !roleMatches ? (
-            <div className="p-4 rounded-2xl bg-blue-50 text-blue-900 border border-blue-200 dark:bg-blue-950/30 dark:text-sky-200 dark:border-blue-900 text-xs flex items-center justify-between gap-3">
-              <div>
-                <span>This proposal was created for a <strong>{targetRecipientRole === "client" ? "Client" : "Freelancer"}</strong>. You are currently in <strong>{role === "client" ? "Client View" : "Freelancer View"}</strong>.</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRole(targetRecipientRole)}
-                className="px-3.5 py-1.5 rounded-xl bg-[#0070BA] text-white text-xs font-bold hover:bg-[#005a96] cursor-pointer shrink-0"
-              >
-                Switch to {targetRecipientRole === "client" ? "Client" : "Freelancer"} View
-              </button>
-            </div>
-          ) : null}
-
-          {/* Budget & Milestones Overview */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Budget</span>
-              <span className="font-mono font-black text-lg text-slate-900 dark:text-white">
-                ${project.totalBudget.toLocaleString()} USD
-              </span>
+          <div className="mx-auto max-w-5xl text-center">
+            {/* DYNAMIC SCROLL FLY-IN HERO INTRO TEXT */}
+            <div>
+              <HeroTextFlyIn />
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">Milestone Stages</span>
-              <span className="font-mono font-black text-lg text-slate-900 dark:text-white">
-                {project.milestones.length} Stages
-              </span>
-            </div>
+            {/* Plain English Subtitle that anyone can understand */}
+            <ScrollReveal direction="up" delay={420} distance={28}>
+              <p className="mt-5 text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed backdrop-blur-[2px]">
+                MilestoneOS lets you pay freelancers in safe stages. Before any money moves, AI checks that the work matches what was promised—so clients never get burned, and freelancers always get paid on time.
+              </p>
+            </ScrollReveal>
 
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">Payment Escrow</span>
-              <span className="font-bold text-sm text-[#0070BA] dark:text-sky-300 block mt-0.5">
-                PayPal Sandbox Protected
-              </span>
-            </div>
-          </div>
-
-          {/* Scope Description */}
-          <div className="space-y-1.5">
-            <h3 className="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wider text-slate-400">
-              Project Scope & Objective
-            </h3>
-            <p className="p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] text-slate-700 dark:text-slate-300 leading-relaxed text-xs">
-              {project.description}
-            </p>
-          </div>
-
-          {/* Milestone Details */}
-          <div className="space-y-3">
-            <h3 className="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wider text-slate-400">
-              Agreed Deliverables by Milestone
-            </h3>
-
-            <div className="space-y-3">
-              {project.milestones.map((m, idx) => (
-                <div
-                  key={m.id || idx}
-                  className="p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/[0.02] space-y-2"
+            {/* Action Buttons */}
+            <ScrollReveal direction="up" delay={520} distance={24}>
+              <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                <Link
+                  href="/auth?mode=signup"
+                  className="btn-gradient-glow w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#004C8F] via-[#0070BA] via-[#00A3E0] to-[#004C8F] px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/30 hover:shadow-blue-600/40 hover:scale-[1.02] active:scale-[0.98]"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-900 dark:text-white text-xs">
-                      Stage 0{m.stageNumber}: {m.title}
-                    </span>
-                    <span className="font-mono font-bold text-slate-900 dark:text-white text-xs">
-                      ${m.amount.toLocaleString()} USD
-                    </span>
-                  </div>
+                  <span>Start for Free</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="#how-it-works"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300/90 bg-white/90 hover:bg-white hover:border-[#0070BA]/60 px-6 py-3.5 text-sm font-semibold text-slate-800 shadow-sm hover:shadow hover:text-[#0070BA] dark:border-slate-700 dark:bg-slate-800/90 dark:text-white dark:hover:bg-slate-800 dark:hover:border-sky-400/60 dark:hover:text-sky-300 transition-all backdrop-blur-md"
+                >
+                  <span>See How It Works</span>
+                </Link>
+              </div>
+            </ScrollReveal>
 
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {m.description}
-                  </p>
+            {/* Trust Points - Clean, Natural Language without AI pill capsules */}
+            <ScrollReveal direction="up" delay={620} distance={20}>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-[#0070BA] dark:text-sky-400 shrink-0" />
+                  Secure PayPal Payments
+                </span>
+                <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">•</span>
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-[#0070BA] dark:text-sky-400 shrink-0" />
+                  Automatic Work Review
+                </span>
+                <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">•</span>
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-[#0070BA] dark:text-sky-400 shrink-0" />
+                  Pay Only When Satisfied
+                </span>
+              </div>
+            </ScrollReveal>
+          </div>
+        </section>
 
-                  <div className="space-y-1 pt-1 border-t border-slate-100 dark:border-white/5">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                      Acceptance Criteria:
-                    </span>
-                    {m.acceptanceCriteria.map((c, cIdx) => (
-                      <div
-                        key={c.id || cIdx}
-                        className="flex items-start gap-2 text-[11px] text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-white/5 p-2 rounded-xl"
-                      >
-                        <span className="text-[#0070BA] font-bold">•</span>
-                        <span>{c.title}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
+        {/* 1. THREE SIMPLE STEPS (HOW IT WORKS) */}
+        <WorkflowSection />
+
+        {/* 2. SEE IT IN ACTION (INTERACTIVE DEMO) - DIRECTLY BELOW HOW IT WORKS */}
+        <section id="demo" className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-white/70 dark:bg-transparent backdrop-blur-[2px] transition-colors">
+          <div className="mx-auto max-w-5xl">
+            <ScrollReveal direction="up" delay={50}>
+              <div className="text-center max-w-2xl mx-auto mb-12">
+                <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                  See It In Action
+                </h2>
+                <p className="mt-3 text-base text-slate-600 dark:text-slate-300">
+                  Try this live milestone simulator. Toggle between completed and missing work to see how payments stay protected before any money moves.
+                </p>
+              </div>
+            </ScrollReveal>
+
+            <ScrollReveal direction="up" delay={150}>
+              <SimpleInteractiveDemo />
+            </ScrollReveal>
+          </div>
+        </section>
+
+        {/* 3. INTERACTIVE MILESTONE CALCULATOR */}
+        <MilestoneCalculator />
+
+        {/* 4. FOR CLIENTS & FREELANCERS */}
+        <WhoItsFor />
+
+        {/* FRIENDLY CLOSING CTA */}
+        <section className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-blue-50/40 via-sky-50/20 to-transparent dark:bg-white/[0.03] backdrop-blur-[2px] transition-colors">
+          <ScrollReveal direction="up" delay={100}>
+            <div className="mx-auto max-w-3xl text-center rounded-3xl border border-sky-200/80 bg-white/85 p-8 sm:p-12 shadow-xl shadow-blue-600/5 dark:border-slate-800 dark:bg-[#131B2E]/90 backdrop-blur-md">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                Ready to Protect Your Next Project?
+              </h2>
+              <p className="mt-3 text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto">
+                Join clients and freelancers who build and get paid with total confidence.
+              </p>
+              <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                <Link
+                  href="/auth?mode=signup"
+                  className="btn-gradient-glow w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#004C8F] via-[#0070BA] via-[#00A3E0] to-[#004C8F] px-7 py-3.5 text-sm font-bold text-white shadow-md shadow-blue-600/25 hover:shadow-blue-600/35 hover:scale-[1.02] active:scale-[0.98]"
+                >
+                  <span>Create Free Account</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/auth?mode=login"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 hover:border-[#0070BA]/60 px-6 py-3.5 text-sm font-semibold text-slate-800 shadow-sm hover:text-[#0070BA] dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:border-sky-400/60 dark:hover:text-sky-300 transition-all"
+                >
+                  <span>Sign In to Workspace</span>
+                </Link>
+              </div>
             </div>
-          </div>
+          </ScrollReveal>
+        </section>
+      </main>
 
-          {/* Notice on Acceptance */}
-          <div className="p-3.5 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/40 text-[11px] text-slate-600 dark:text-slate-400 flex items-start gap-2">
-            <ShieldCheck className="h-4 w-4 text-[#0070BA] shrink-0 mt-0.5" />
-            <p>
-              By clicking <strong>Accept Proposal</strong>, this project is bound to your account (<strong>{currentProfile.name}</strong>, ID: <span className="font-mono font-bold text-slate-900 dark:text-white">{currentProfile.milestoneOSId}</span>). Stage 01 will become active, and payments will be managed through PayPal sandbox escrow.
-            </p>
-          </div>
-        </div>
-
-        {/* Footer Actions */}
-        <div className="p-5 border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] flex items-center justify-between">
-          <Link
-            href="/dashboard"
-            className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
-          >
-            Cancel
-          </Link>
-
-          {!isRevoked && !isClaimed && !isSender && roleMatches && (
-            <button
-              type="button"
-              onClick={handleAccept}
-              disabled={isAccepting}
-              className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer transition-colors shadow-md shadow-emerald-600/20 flex items-center gap-1.5"
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              <span>{isAccepting ? "Activating Contract..." : "Accept Proposal & Activate Contract"}</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Bottom Footer Note */}
-      <div className="max-w-3xl mx-auto w-full text-center pt-6 text-[11px] text-slate-400">
-        MilestoneOS • Neutral Mutual Agreement & PayPal Escrow Platform
-      </div>
+      <Footer />
     </div>
-  );
-}
-
-export default function InvitePage(props: InvitePageProps) {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-slate-50 dark:bg-[#070B14] flex items-center justify-center p-4">
-          <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400 text-sm">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#0070BA] border-t-transparent" />
-            <span>Loading invitation details...</span>
-          </div>
-        </div>
-      }
-    >
-      <InvitePageContent params={props.params} />
-    </Suspense>
   );
 }
